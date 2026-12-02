@@ -3,6 +3,9 @@
 Versions follow semantic versioning: MAJOR.MINOR.PATCH.
 MAJOR for changes that break saved settings or commands, MINOR for new features, PATCH for fixes.
 
+## 2.0.8 (2026-12-02)
+- In combat the game won't let the tracker be resized, so when it grew mid-fight (a quest progressing, a new zone header, or the game giving it back its full height) it could run far down over a Details! window until combat ended. Now whatever would reach into the space above a Details window is faded out during combat, and comes back as soon as combat ends and the tracker is fitted again.
+
 ## 2.0.7 (2026-11-21)
 - 2.0.6 only knew a realm it had seen itself, and since the hotfix it never sees one, so collapsed zones were still saved under a blank realm. It now takes the realm from the characters already saved, and folds the blank-realm entries back in.
 

@@ -228,4 +228,40 @@ function cases.with_no_realm_seen_the_saved_realm_is_used()
 	T.clean(h)
 end
 
+function cases.in_combat_what_runs_over_a_details_window_is_faded_until_combat_ends()
+	local game, h, w = World()
+	local alpha = {}
+	for _, b in ipairs(w.blocks) do b.SetAlpha = function(self, a) alpha[self] = a end end
+	w.tracker.__left, w.tracker.__right, w.tracker.__top = 0, 200, 400
+	local details = game.CreateFrame("Frame", "DetailsBaseFrame1")
+	details.__left, details.__right, details.__top = 0, 300, 50
+	details:Show()
+	-- In combat the tracker has grown back to its full height: the last quest ends at 60, below the top of the
+	-- Details window plus the 24 kept above it (74).
+	game.InCombatLockdown = function() return true end
+	w.blocks[1].__bottom, w.blocks[2].__bottom, w.blocks[3].__bottom = 300, 120, 60
+	w.Layout()
+	T.eq(alpha[w.blocks[3]], 0, "the quest running over Details is faded")
+	T.eq(alpha[w.blocks[2]], nil, "the ones above it aren't")
+	-- Combat ends: it comes back (and the tracker is fitted again).
+	game.InCombatLockdown = function() return false end
+	h.Fire("PLAYER_REGEN_ENABLED")
+	T.eq(alpha[w.blocks[3]], 1, "shown again")
+	T.clean(h)
+end
+
+function cases.out_of_combat_nothing_is_faded()
+	local game, h, w = World()
+	local faded = false
+	for _, b in ipairs(w.blocks) do b.SetAlpha = function(_, a) if a == 0 then faded = true end end end
+	w.tracker.__left, w.tracker.__right, w.tracker.__top = 0, 200, 400
+	local details = game.CreateFrame("Frame", "DetailsBaseFrame1")
+	details.__left, details.__right, details.__top = 0, 300, 50
+	details:Show()
+	w.blocks[3].__bottom = 60
+	w.Layout()
+	T.eq(faded, false, "the tracker is resized instead")
+	T.clean(h)
+end
+
 return cases

@@ -479,6 +479,42 @@ local function ShiftNextModule()
 	end
 end
 
+-- In combat the game won't let the tracker be resized, yet it keeps changing: quests progress, a zone header
+-- appears, or Blizzard gives it back its full Edit Mode height. Anything that would then run down over a Details!
+-- window is faded out until combat ends and the tracker can be fitted again (fading is allowed in combat).
+local faded = {}
+
+local function Fade(frame, limit)
+	if not (frame and frame.IsShown and frame:IsShown() and frame.GetBottom) then return end
+	local bottom = frame:GetBottom()
+	if bottom and bottom * frame:GetEffectiveScale() < limit then
+		frame:SetAlpha(0)
+		faded[frame] = true
+	end
+end
+
+local function FitInCombat()
+	for frame in pairs(faded) do frame:SetAlpha(1); faded[frame] = nil end
+	if not InCombatLockdown() or not tracker:IsShown() then return end
+	local left, right = tracker:GetLeft(), tracker:GetRight()
+	if not (left and right) then return end
+	local scale = tracker:GetEffectiveScale()
+	local top = DetailsTop(left * scale, right * scale)
+	if not top then return end
+	local limit = top + DB().gap * scale
+	for _, h in ipairs(headers) do Fade(h, limit) end
+	for _, module in ipairs(type(tracker.modules) == "table" and tracker.modules or {}) do
+		if module:IsShown() then
+			Fade(module.Header, limit)
+			local block = module.firstBlock
+			while block do
+				Fade(block, limit)
+				block = block.nextBlock
+			end
+		end
+	end
+end
+
 -- Quest timer ------------------------------------------------------------------------------------------------
 
 -- WoW Forever puts its quest timer box at the top of the tracker, where it covers the first quests and its title
@@ -564,10 +600,11 @@ if timer then
 end
 
 if QT then
-	hooksecurefunc(QT, "EndLayout", LayoutZones)
+	hooksecurefunc(QT, "EndLayout", function() LayoutZones(); FitInCombat() end)
 	hooksecurefunc(tracker, "Update", function()
 		if not QT:IsShown() then LayoutZones() end   -- the quest module skipped its layout: headers still need placing
 		ShiftNextModule()
+		FitInCombat()
 	end)
 end
 
@@ -602,7 +639,10 @@ events:SetScript("OnEvent", function(_, event, questID, added)
 		C_Timer.After(0.5, function() if not tracker:IsShown() or not QT or not QT:IsShown() then LayoutZones() end end)
 		return
 	end
-	if event == "PLAYER_REGEN_ENABLED" and not pending then return end
+	if event == "PLAYER_REGEN_ENABLED" then
+		FitInCombat()   -- out of combat: everything faded comes back
+		if not pending then return end
+	end
 	C_Timer.After(0.5, function()
 		Apply()
 		if event == "PLAYER_ENTERING_WORLD" and DB().fontSize then ApplyFont(); Relayout() end
@@ -611,7 +651,7 @@ events:SetScript("OnEvent", function(_, event, questID, added)
 end)
 
 -- Details windows can be moved or opened at any time; a cheap check every two seconds keeps up with them.
-C_Timer.NewTicker(2, ApplyHeight)
+C_Timer.NewTicker(2, function() ApplyHeight(); FitInCombat() end)
 
 -- Settings ---------------------------------------------------------------------------------------------------
 
