@@ -190,11 +190,15 @@ local function Apply()
 	ApplyHeight()
 end
 
+-- Blizzard sets the tracker back to its full height whenever it lays out the frames down the right side of the
+-- screen, which happens a lot: every time the pet's mode changes, for one (Pet Passive on the mouse wheel did it on
+-- each turn). Trimming it straight away, before the screen is drawn, keeps that from showing as the tracker jumping
+-- between its full and trimmed height.
 tracker:HookScript("OnSizeChanged", function()
 	local h = tracker:GetHeight()
 	if busy or (lastSet and math.abs(h - lastSet) < 0.5) then return end   -- our own change
 	natural = h      -- Blizzard set it: this is the height to work down from
-	C_Timer.After(0, ApplyHeight)
+	ApplyHeight()
 end)
 tracker:HookScript("OnShow", function() C_Timer.After(0, Apply) end)
 

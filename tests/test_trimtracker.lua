@@ -264,4 +264,21 @@ function cases.out_of_combat_nothing_is_faded()
 	T.clean(h)
 end
 
+function cases.blizzard_resetting_the_height_is_trimmed_at_once()
+	-- Blizzard lays out the right side of the screen (the pet's mode changing, say) and gives the tracker its full
+	-- height back: it is trimmed again in the same moment, not a frame later.
+	local game, h, w = World()
+	w.tracker.__left, w.tracker.__right, w.tracker.__top = 0, 200, 400
+	local details = game.CreateFrame("Frame", "DetailsBaseFrame1")
+	details.__left, details.__right, details.__top = 0, 300, 50
+	details:Show()
+	w.tracker:SetHeight(350); FakeWoW.RunScript(w.tracker, "OnSizeChanged")
+	w.RunTimers()
+	local trimmed = w.tracker:GetHeight()
+	T.ok(trimmed < 350, "trimmed above the Details window: " .. trimmed)
+	w.tracker:SetHeight(350); FakeWoW.RunScript(w.tracker, "OnSizeChanged")   -- Blizzard again
+	T.eq(w.tracker:GetHeight(), trimmed, "trimmed straight away, with no timer run")
+	T.clean(h)
+end
+
 return cases

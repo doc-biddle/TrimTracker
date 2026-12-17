@@ -3,6 +3,9 @@
 Versions follow semantic versioning: MAJOR.MINOR.PATCH.
 MAJOR for changes that break saved settings or commands, MINOR for new features, PATCH for fixes.
 
+## 2.0.9 (2026-12-17)
+- Outside combat the tracker could flicker between its full and trimmed height, over and over: the game gives it back its full height whenever it lays out the right side of the screen, which happens every time your pet's mode changes (Pet Passive on the mouse wheel did it on each turn). It is now trimmed again before the screen is drawn.
+
 ## 2.0.8 (2026-12-02)
 - In combat the game won't let the tracker be resized, so when it grew mid-fight (a quest progressing, a new zone header, or the game giving it back its full height) it could run far down over a Details! window until combat ended. Now whatever would reach into the space above a Details window is faded out during combat, and comes back as soon as combat ends and the tracker is fitted again.
 
